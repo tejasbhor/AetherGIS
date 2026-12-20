@@ -1,13 +1,19 @@
 """AetherGIS — Auto-Report Generator (MODULE 15).
 
-This module generates comprehensive, NASA-level technical reports for completed
+This module generates technical reports for completed
 interpolation pipeline jobs. Reports include full traceability of inputs,
 execution parameters, quality metrics, and output artifacts.
 """
 from __future__ import annotations
 
 from datetime import datetime
+from html import escape
 from typing import Any, Optional
+
+
+def _text(value: Any) -> str:
+    """Encode a display value once, after any formatting or truncation."""
+    return escape(str(value)) if value is not None else "—"
 
 
 def _metric_badge(value: Optional[float], good: float, ok: float, unit: str = "") -> str:
@@ -23,7 +29,7 @@ def _metric_badge(value: Optional[float], good: float, ok: float, unit: str = ""
     else:
         color = "#b82020"
         bg = "#fde8e8"
-    return f"<span class='badge' style='color: {color}; background: {bg}; border: 1px solid {color}33;'>{value:.3f}{unit}</span>"
+    return f"<span class='badge' style='color: {color}; background: {bg}; border: 1px solid {color}33;'>{value:.3f}{_text(unit)}</span>"
 
 
 def _sev_badge(severity: str) -> str:
@@ -149,7 +155,7 @@ def generate_html_report(
     consistency_issues: Optional[list] = None,
 ) -> str:
     """
-    Generate a comprehensive NASA-level technical report for a completed pipeline job.
+    Generate a technical report for a completed pipeline job.
     
     This report provides full traceability including:
     - Executive summary with key metrics
@@ -173,7 +179,7 @@ def generate_html_report(
     layer_id = pipeline_result.get("layer_id", "Unknown")
     data_source = pipeline_result.get("data_source", "Unknown")
     status = pipeline_result.get("status", "Unknown")
-    bbox = pipeline_result.get("bbox", [])
+    bbox = pipeline_result.get("bbox") or []
     time_start = pipeline_result.get("time_start")
     time_end = pipeline_result.get("time_end")
     created_at = pipeline_result.get("created_at")
@@ -216,17 +222,17 @@ def generate_html_report(
     for a in (alerts or [])[:25]:
         alert_rows += f"""
         <tr>
-          <td class="font-mono">{a.get('frame_index', '—')}</td>
-          <td>{str(a.get('type', '—')).replace('_', ' ').capitalize()}</td>
+          <td class="font-mono">{_text(a.get('frame_index', '—'))}</td>
+          <td>{_text(str(a.get('type', '—')).replace('_', ' ').capitalize())}</td>
           <td>{_sev_badge(a.get('severity', 'low'))}</td>
-          <td style="color: #444444;">{a.get('description', '—')[:140]}</td>
+          <td style="color: #444444;">{_text(str(a.get('description') or '—')[:140])}</td>
         </tr>"""
     
     traj_rows = ""
     for t in (trajectories or [])[:15]:
         traj_rows += f"""
         <tr>
-          <td class="font-mono">{t.get('id', '—')}</td>
+          <td class="font-mono">{_text(t.get('id', '—'))}</td>
           <td class="font-mono">{t.get('speed', 0):.5f}</td>
           <td class="font-mono">{t.get('direction_deg', 0):.1f}&deg;</td>
           <td class="font-mono">{t.get('intensity', 0):.4f}</td>
@@ -236,17 +242,17 @@ def generate_html_report(
     for iss in (consistency_issues or [])[:20]:
         issue_rows += f"""
         <tr>
-          <td class="font-mono">{iss.get('frame', '—')}</td>
-          <td>{iss.get('issue', '—')}</td>
+          <td class="font-mono">{_text(iss.get('frame', '—'))}</td>
+          <td>{_text(iss.get('issue', '—'))}</td>
           <td>{_sev_badge(iss.get('severity', 'low'))}</td>
-          <td class="font-mono">{iss.get('mad_score', '—')}</td>
+          <td class="font-mono">{_text(iss.get('mad_score', '—'))}</td>
         </tr>"""
     
     # Model distribution rows
     model_rows = ""
     for model, count in sorted(frame_stats["by_model"].items(), key=lambda x: x[1], reverse=True):
         pct = (count / max(n_total, 1)) * 100
-        model_rows += f"<tr><td class='font-mono'>{model}</td><td class='font-mono'>{count}</td><td class='font-mono'>{pct:.1f}%</td></tr>"
+        model_rows += f"<tr><td class='font-mono'>{_text(model)}</td><td class='font-mono'>{count}</td><td class='font-mono'>{pct:.1f}%</td></tr>"
     
     # Confidence distribution
     frame_stats["by_confidence"]
@@ -257,7 +263,7 @@ def generate_html_report(
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>AetherGIS Technical Report — {job_id[:12]}</title>
+  <title>AetherGIS Technical Report — {_text(job_id[:12])}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -719,11 +725,11 @@ def generate_html_report(
       <p class="report-subtitle">Satellite Imagery Frame Interpolation Pipeline — Technical Documentation</p>
       
       <div class="report-meta">
-        <span><span class="meta-label">Job ID:</span> {job_id}</span>
-        <span><span class="meta-label">Layer:</span> {layer_id}</span>
+        <span><span class="meta-label">Job ID:</span> {_text(job_id)}</span>
+        <span><span class="meta-label">Layer:</span> {_text(layer_id)}</span>
         <span><span class="meta-label">Status:</span> 
           <span class="status-badge {'status-success' if status == 'completed' else 'status-error' if error_msg else 'status-warning'}">
-            <span class="status-dot"></span>{status.upper()}
+            <span class="status-dot"></span>{_text(str(status or "—").upper())}
           </span>
         </span>
         <span><span class="meta-label">Generated:</span> {now}</span>
@@ -742,7 +748,7 @@ def generate_html_report(
           <p>
             This report documents the execution of the AetherGIS temporal interpolation pipeline 
             for satellite imagery sequence generation. The pipeline processed <strong>{n_obs} observed frames</strong> 
-            from {data_source} source data, generating <strong>{n_interp} AI-interpolated intermediate frames</strong> 
+            from {_text(data_source)} source data, generating <strong>{n_interp} AI-interpolated intermediate frames</strong>
             for temporal gap filling. Total output sequence comprises <strong>{n_total} frames</strong>.
             {" Execution completed with errors." if error_msg else f" Execution completed successfully in {duration}."}
           </p>
@@ -788,27 +794,27 @@ def generate_html_report(
         <div class="info-grid">
           <div class="info-row">
             <div class="info-label">Job ID</div>
-            <div class="info-value">{job_id}</div>
+            <div class="info-value">{_text(job_id)}</div>
           </div>
           <div class="info-row">
             <div class="info-label">Data Source</div>
-            <div class="info-value">{data_source}</div>
+            <div class="info-value">{_text(data_source)}</div>
           </div>
           <div class="info-row">
             <div class="info-label">Layer ID</div>
-            <div class="info-value">{layer_id}</div>
+            <div class="info-value">{_text(layer_id)}</div>
           </div>
           <div class="info-row">
             <div class="info-label">Status</div>
-            <div class="info-value">{status.upper()}</div>
+            <div class="info-value">{_text(str(status or "—").upper())}</div>
           </div>
           <div class="info-row">
             <div class="info-label">Created At</div>
-            <div class="info-value">{_format_datetime(created_at)}</div>
+            <div class="info-value">{_text(_format_datetime(created_at))}</div>
           </div>
           <div class="info-row">
             <div class="info-label">Completed At</div>
-            <div class="info-value">{_format_datetime(completed_at)}</div>
+            <div class="info-value">{_text(_format_datetime(completed_at))}</div>
           </div>
           <div class="info-row">
             <div class="info-label">Duration</div>
@@ -821,7 +827,7 @@ def generate_html_report(
         </div>
         
         {f'''<div class="note-box warning">
-          <strong>Execution Error:</strong> This pipeline run encountered an error during execution: {error_msg}
+          <strong>Execution Error:</strong> This pipeline run encountered an error during execution: {_text(error_msg)}
         </div>''' if error_msg else ''}
       </div>
       
@@ -833,11 +839,11 @@ def generate_html_report(
         <div class="info-grid">
           <div class="info-row">
             <div class="info-label">Start Time</div>
-            <div class="info-value">{_format_datetime(time_start)}</div>
+            <div class="info-value">{_text(_format_datetime(time_start))}</div>
           </div>
           <div class="info-row">
             <div class="info-label">End Time</div>
-            <div class="info-value">{_format_datetime(time_end)}</div>
+            <div class="info-value">{_text(_format_datetime(time_end))}</div>
           </div>
         </div>
         
@@ -845,19 +851,19 @@ def generate_html_report(
         <div class="info-grid">
           <div class="info-row">
             <div class="info-label">West (Min Lon)</div>
-            <div class="info-value">{bbox[0] if len(bbox) > 0 else '—'}°</div>
+            <div class="info-value">{_text(bbox[0] if len(bbox) > 0 else '—')}°</div>
           </div>
           <div class="info-row">
             <div class="info-label">East (Max Lon)</div>
-            <div class="info-value">{bbox[2] if len(bbox) > 2 else '—'}°</div>
+            <div class="info-value">{_text(bbox[2] if len(bbox) > 2 else '—')}°</div>
           </div>
           <div class="info-row">
             <div class="info-label">South (Min Lat)</div>
-            <div class="info-value">{bbox[1] if len(bbox) > 1 else '—'}°</div>
+            <div class="info-value">{_text(bbox[1] if len(bbox) > 1 else '—')}°</div>
           </div>
           <div class="info-row">
             <div class="info-label">North (Max Lat)</div>
-            <div class="info-value">{bbox[3] if len(bbox) > 3 else '—'}°</div>
+            <div class="info-value">{_text(bbox[3] if len(bbox) > 3 else '—')}°</div>
           </div>
         </div>
         
@@ -897,17 +903,17 @@ def generate_html_report(
           <tbody>
             <tr>
               <td>High Confidence</td>
-              <td class="font-mono">{high_conf}</td>
+              <td class="font-mono">{_text(high_conf)}</td>
               <td>{_conf_badge('high')}</td>
             </tr>
             <tr>
               <td>Medium Confidence</td>
-              <td class="font-mono">{med_conf}</td>
+              <td class="font-mono">{_text(med_conf)}</td>
               <td>{_conf_badge('medium')}</td>
             </tr>
             <tr>
               <td>Low Confidence</td>
-              <td class="font-mono">{low_conf}</td>
+              <td class="font-mono">{_text(low_conf)}</td>
               <td>{_conf_badge('low')}</td>
             </tr>
             <tr>
@@ -973,11 +979,11 @@ def generate_html_report(
         <h3 class="section-subtitle">Video Sequences</h3>
         <ul class="artifact-list">
           <li>
-            <span class="artifact-path">/exports/{job_id}/original.mp4</span>
+            <span class="artifact-path">/exports/{_text(job_id)}/original.mp4</span>
             <span class="artifact-desc">Original observed frame sequence (no interpolation)</span>
           </li>
           <li>
-            <span class="artifact-path">/exports/{job_id}/interpolated.mp4</span>
+            <span class="artifact-path">/exports/{_text(job_id)}/interpolated.mp4</span>
             <span class="artifact-desc">Full interpolated sequence (observed + AI frames)</span>
           </li>
         </ul>
@@ -985,7 +991,7 @@ def generate_html_report(
         <h3 class="section-subtitle">Frame Archive</h3>
         <ul class="artifact-list">
           <li>
-            <span class="artifact-path">/exports/{job_id}/frames/frame_*.png</span>
+            <span class="artifact-path">/exports/{_text(job_id)}/frames/frame_*.png</span>
             <span class="artifact-desc">Individual frame images ({n_total} frames, PNG format)</span>
           </li>
         </ul>
@@ -993,11 +999,11 @@ def generate_html_report(
         <h3 class="section-subtitle">Metadata & Documentation</h3>
         <ul class="artifact-list">
           <li>
-            <span class="artifact-path">/exports/{job_id}/metadata.json</span>
+            <span class="artifact-path">/exports/{_text(job_id)}/metadata.json</span>
             <span class="artifact-desc">Complete frame metadata with per-frame metrics</span>
           </li>
           <li>
-            <span class="artifact-path">/exports/{job_id}/report.html</span>
+            <span class="artifact-path">/exports/{_text(job_id)}/report.html</span>
             <span class="artifact-desc">This technical analysis report</span>
           </li>
         </ul>
@@ -1100,7 +1106,7 @@ def generate_html_report(
         <h3 class="section-subtitle">Traceability Statement</h3>
         <p style="font-size: 11px; color: var(--t3); line-height: 1.6;">
           This report was auto-generated by AetherGIS v2.0 pipeline system. All metrics 
-          are computed from the actual execution artifacts stored at <code>/exports/{job_id}/</code>. 
+          are computed from the actual execution artifacts stored at <code>/exports/{_text(job_id)}/</code>.
           Frame-level metadata includes: source timestamp, interpolation model used, 
           PSNR/SSIM scores (for interpolated frames), confidence classification, and gap 
           category. In case of database record loss, results can be fully reconstructed 
@@ -1118,13 +1124,13 @@ def generate_html_report(
           <strong>Primary Source:</strong> NASA GIBS Earthdata API (Global Imagery Browse Services)<br>
           <strong>Interpolation Engine:</strong> AetherGIS v2.0 with RIFE/FILM optical flow models<br>
           <strong>Processing Location:</strong> AetherGIS Analysis Pipeline (Module 15)<br>
-          <strong>Report ID:</strong> RPT-{job_id[:12]}-{datetime.utcnow().strftime('%Y%m%d')}
+          <strong>Report ID:</strong> RPT-{_text(job_id[:12])}-{datetime.utcnow().strftime('%Y%m%d')}
         </p>
       </div>
       
       <div class="footer-meta">
         <span>AetherGIS Technical Report</span>
-        <span>Job: {job_id[:16]}</span>
+        <span>Job: {_text(job_id[:16])}</span>
         <span>Generated: {now}</span>
       </div>
     </div>
