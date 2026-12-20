@@ -1,0 +1,54 @@
+"""Check the text a reader sees in generated satellite reports."""
+from html import escape
+from html.parser import HTMLParser
+
+from backend.app.services.report_service import generate_html_report
+
+
+class ReadableText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.chunks = []
+
+    def handle_data(self, data):
+        self.chunks.append(data)
+
+
+def test_user_labels_and_diagnostics_remain_text():
+    label = "Coast <West> & O'Brien"
+    report = generate_html_report(
+        "A&B",
+        {
+            "layer_id": label,
+            "data_source": "A & B",
+            "status": "pending",
+            "bbox": ["<west>", 0, 1, 2],
+            "time_start": "unknown <date>",
+            "error": "No frames <yet>",
+            "frames": [{"model_used": "Flow <v2>"}],
+        },
+        alerts=[{"description": "Clouds <sea> & land", "severity": "high"}],
+        trajectories=[{"id": "North <one>"}],
+        consistency_issues=[{"issue": "Gap <two>"}],
+    )
+    reader = ReadableText()
+    reader.feed(report)
+    visible = "".join(reader.chunks)
+    for value in (label, "A&B", "A & B", "<west>", "unknown <date>", "No frames <yet>",
+                  "Flow <v2>", "Clouds <sea> & land", "North <one>", "Gap <two>"):
+        assert escape(value) in report
+        assert value in visible
+    assert "HIGH" in visible
+
+
+def test_truncate_before_encoding():
+    text = "雪" * 139 + "&" + "extra"
+    report = generate_html_report("a", {}, alerts=[{"description": text}])
+    assert "雪" * 139 + "&amp;</td>" in report
+
+
+def test_missing_optional_fields():
+    report = generate_html_report(
+        "b", {"bbox": None, "status": None}, alerts=[{"description": None}]
+    )
+    assert "No model data available" in report
