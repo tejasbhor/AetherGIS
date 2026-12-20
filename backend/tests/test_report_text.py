@@ -52,3 +52,24 @@ def test_missing_optional_fields():
         "b", {"bbox": None, "status": None}, alerts=[{"description": None}]
     )
     assert "No model data available" in report
+
+
+def test_summary_counts_the_same_high_alerts_as_the_badges():
+    alerts = [{"severity": level} for level in ("Critical", "HIGH", "medium", None)]
+    report = generate_html_report("sample", {}, alerts=alerts)
+    assert "Total alerts: 4 | High severity: 2" in report
+    table = report.split("Total alerts:", 1)[1].split("</table>", 1)[0]
+    assert table.count(">HIGH</span>") == 2
+
+
+def test_report_table_fields_and_short_identifiers():
+    job = "Station & 12<west> zone"
+    report = generate_html_report(
+        job, {"status": "a & b", "time_end": "Late <PM>"},
+        alerts=[{"frame_index": "A&B", "type": "wind_&_rain"}],
+        consistency_issues=[{"frame": "C<D", "mad_score": "E>F"}],
+    )
+    for value in (job, job[:12], job[:16], "A & B", "Late <PM>", "A&B",
+                  "Wind & rain", "C<D", "E>F"):
+        assert escape(value) in report
+    assert f"<title>AetherGIS Technical Report — {escape(job[:12])}</title>" in report
