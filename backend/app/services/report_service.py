@@ -32,10 +32,14 @@ def _metric_badge(value: Optional[float], good: float, ok: float, unit: str = ""
     return f"<span class='badge' style='color: {color}; background: {bg}; border: 1px solid {color}33;'>{value:.3f}{_text(unit)}</span>"
 
 
+def _is_high_severity(value: Any) -> bool:
+    return str(value).lower() in ("critical", "high")
+
+
 def _sev_badge(severity: str) -> str:
     """Generate severity badge (HIGH/MEDIUM/LOW)."""
     s = str(severity).lower()
-    if s in ["high", "critical"]:
+    if _is_high_severity(s):
         return "<span class='badge' style='color: #b82020; background: #fde8e8; border: 1px solid rgba(184,32,32,0.2);'>HIGH</span>"
     elif s == "medium":
         return "<span class='badge' style='color: #c06010; background: #fdf0e0; border: 1px solid rgba(192,96,16,0.2);'>MEDIUM</span>"
@@ -210,7 +214,7 @@ def generate_html_report(
     
     # Counts
     alert_count = len(alerts or [])
-    high_alerts = sum(1 for a in (alerts or []) if a.get("severity", "").lower() == "high")
+    high_alerts = sum(1 for a in (alerts or []) if _is_high_severity(a.get("severity")))
     traj_count = len(trajectories or [])
     issue_count = len(consistency_issues or [])
     
