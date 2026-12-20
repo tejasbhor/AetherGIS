@@ -1,16 +1,12 @@
-# AetherGIS v2.0 — Production-Grade GeoAI Platform
+# AetherGIS
 
-AI-Based Temporal Enhancement & WebGIS Visualization System for Satellite Imagery.
+An open-source framework for exploring satellite imagery over time. Pick a region and a series of images to see how clouds move across a map.
 
-[![Architecture](https://img.shields.io/badge/Architecture-Modular_Monolith-blue)](./ARCHITECTURE.md)
-[![License](https://img.shields.io/badge/License-MIT-green)](./LICENSE)
-[![Status](https://img.shields.io/badge/Status-Production_Ready-brightgreen)](./DEVELOPER_GUIDE.md)
+**The hosted demo is offline.** Use the local setup below or [read the developer guide](DEVELOPER_GUIDE.md). No relaunch date has been set.
 
----
+AetherGIS estimates frames between actual satellite observations. The animation is a visual approximation. Use the original images for measurement and avoid relying on generated frames for forecasts.
 
-## 🚀 Overview
-
-AetherGIS v2.0 is a comprehensive platform for high-resolution temporal interpolation of satellite imagery. It leverages advanced AI models (RIFE/FILM) to generate smooth intermediate frames between sparse satellite captures, enabling fluid visualization of meteorological events, cloud motion, and environmental changes.
+[Architecture](ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md) · [MIT license](LICENSE)
 
 ### Core Capabilities
 
@@ -20,7 +16,7 @@ AetherGIS v2.0 is a comprehensive platform for high-resolution temporal interpol
 | **Multi-Source Data** | NASA GIBS (primary), LocalDisk (offline demos), ISRO Bhuvan (planned) |
 | **Session Management** | Redis-backed exclusive locks with heartbeat mechanism |
 | **Analytics Engine** | Uncertainty heatmaps, change detection, anomaly detection, trajectory tracking |
-| **Report Generation** | NASA-level HTML technical reports with full audit trails |
+| **Report Generation** | HTML technical reports with full audit trails |
 | **Video Export** | MP4 generation with quality metrics and frame metadata |
 
 ### System Architecture
@@ -57,7 +53,7 @@ AetherGIS v2.0 is a comprehensive platform for high-resolution temporal interpol
 
 ---
 
-## 🛠️ Quick Start
+## Quick start
 
 ### Prerequisites
 
@@ -66,7 +62,7 @@ AetherGIS v2.0 is a comprehensive platform for high-resolution temporal interpol
 - **Docker & Docker Compose**
 - **NVIDIA GPU** (optional, recommended for RIFE/FILM performance)
 
-### Option 1: Docker (Production Mode)
+### Option 1: Docker Compose
 
 ```bash
 # Full stack with Caddy reverse proxy
@@ -106,7 +102,7 @@ cd frontend && npm run dev
 
 ---
 
-## �️ Project Structure
+## Project Structure
 
 ```
 .
@@ -157,7 +153,7 @@ cd frontend && npm run dev
 | `pipeline.py` | Orchestrates full interpolation workflow |
 | `job_manager.py` | Async job queue, status tracking, audit events |
 | `session_lock.py` | Redis-based exclusive access control |
-| `report_service.py` | NASA-level HTML report generation |
+| `report_service.py` | HTML report generation |
 | `satellite_providers.py` | NASA GIBS, LocalDisk, WMS clients |
 | `video_gen.py` | MP4 export with FFmpeg |
 | `confidence.py` | Per-frame quality scoring |
@@ -170,7 +166,7 @@ cd frontend && npm run dev
 
 ## 📊 Report Generation
 
-AetherGIS generates professional NASA-level technical reports including:
+AetherGIS generates professional technical reports including:
 
 - **Executive Summary** — Run status, key metrics, classification
 - **Run Overview** — Timeline, performance, resource usage
