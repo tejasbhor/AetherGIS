@@ -8,7 +8,17 @@ AetherGIS estimates frames between actual satellite observations. The animation 
 
 [Architecture](ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-### Core Capabilities
+## How much should you trust a generated frame?
+
+Imagine two nearly identical satellite images taken 90 minutes apart. A smooth transition looks plausible, but the images tell us little about what happened in between.
+
+The [scoring code](backend/app/services/confidence.py) limits confidence to the weakest of three signals. It checks whether motion agrees in both directions, how much the images differ and how long the gap is. A long gap can therefore outweigh a close visual match. Excessive motion inconsistency causes outright rejection.
+
+This conservative rule can underrate a genuinely stable scene. The score describes the evidence available to the algorithm. It is not a probability that a cloud was at a given location.
+
+[Run the confidence tests](backend/tests/test_confidence.py) with `python -m pytest -q backend/tests/test_confidence.py` from the repository root after setup. The 90-minute example is covered by `test_very_large_gap_caps_to_low`.
+
+## Core Capabilities
 
 | Feature | Description |
 |---------|-------------|
